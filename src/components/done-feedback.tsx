@@ -64,10 +64,9 @@ export function DoneFeedback({ matchId }: { matchId?: string }) {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl items-center px-6 py-12">
+    <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-xl items-center px-6 py-12">
       <div className="w-full">
-        <p className="text-sm font-semibold tracking-[0.18em] text-sage">REGROUND</p>
-        <h1 className="mt-10 text-3xl font-semibold tracking-tight sm:text-4xl">Thanks for making space for this.</h1>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Thanks for making space for this.</h1>
         <p className="mt-4 max-w-md text-base leading-7 text-sage">Was this conversation helpful?</p>
 
         {checking ? (

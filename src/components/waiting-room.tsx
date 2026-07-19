@@ -75,10 +75,9 @@ export function WaitingRoom() {
   }, [router]);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl items-center px-6 py-12">
+    <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-xl items-center px-6 py-12">
       <div aria-busy="true" aria-live="polite">
-        <p className="text-sm font-semibold tracking-[0.18em] text-sage">REGROUND</p>
-        <div aria-hidden="true" className="mt-10 h-2 w-2 animate-pulse rounded-full bg-sage" />
+        <div aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-sage" />
         <h1 className="mt-6 text-3xl font-semibold tracking-tight sm:text-4xl">Looking for someone to talk to</h1>
         <p className="mt-4 max-w-md text-base leading-7 text-sage">We’re finding a peer from another company. This should only take a moment.</p>
         {error ? <p className="mt-6 text-sm text-red-700" role="alert">{error}</p> : null}
