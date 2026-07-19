@@ -3,13 +3,13 @@ import { createClient } from "@/utils/supabase/server";
 import { companyDomainFromEmail } from "@/utils/profile";
 
 function safeInternalPath(value: string | null, origin: string) {
-  if (!value) return "/";
+  if (!value) return "/checkin";
   try {
     const target = new URL(value, origin);
-    if (target.origin !== origin || !target.pathname.startsWith("/")) return "/";
+    if (target.origin !== origin || !target.pathname.startsWith("/")) return "/checkin";
     return `${target.pathname}${target.search}${target.hash}`;
   } catch {
-    return "/";
+    return "/checkin";
   }
 }
 
