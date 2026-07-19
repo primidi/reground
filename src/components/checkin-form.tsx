@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { checkinCategories, type CheckinCategory } from "@/utils/checkins";
 import { createClient } from "@/utils/supabase/client";
 
+type InsertedCheckin = { id: string };
+
 export function CheckinForm() {
   const router = useRouter();
   const [submitting, setSubmitting] = useState<CheckinCategory | null>(null);
@@ -29,17 +31,19 @@ export function CheckinForm() {
       return;
     }
 
-    const { error: insertError } = await supabase
+    const { data: checkin, error: insertError } = await supabase
       .from("checkins")
-      .insert({ user_id: user.id, category });
+      .insert({ user_id: user.id, category })
+      .select("id")
+      .single<InsertedCheckin>();
 
-    if (insertError) {
+    if (insertError || !checkin) {
       setError("We couldn’t save your check-in. Please try again.");
       setSubmitting(null);
       return;
     }
 
-    router.push("/waiting");
+    router.push(`/waiting?checkinId=${encodeURIComponent(checkin.id)}`);
   }
 
   return (
