@@ -4,3 +4,4 @@ node_modules/
 .env*.local
 *.tsbuildinfo
 pnpm-debug.log*
+/docs/**/*.local.md
