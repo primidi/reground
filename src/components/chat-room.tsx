@@ -1,7 +1,8 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useMatchLifecycle } from "@/components/use-match-lifecycle";
 import { createClient } from "@/utils/supabase/client";
 
 export type ChatMessage = {
@@ -38,7 +39,21 @@ export function ChatRoom({ matchId, currentUserId, matchTier, expiresAt, otherLa
   const [ending, setEnding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const replyTimers = useRef<number[]>([]);
-  const sessionEnded = new Date(expiresAt).getTime() <= now;
+  const sessionClosed = useRef(false);
+  const handleSessionEnded = useCallback(() => {
+    sessionClosed.current = true;
+    replyTimers.current.forEach((timer) => window.clearTimeout(timer));
+    replyTimers.current = [];
+    setDraft("");
+    setEnding(true);
+    router.replace(`/done?matchId=${encodeURIComponent(matchId)}`);
+  }, [matchId, router]);
+  const { closeSession, matchEnded } = useMatchLifecycle({
+    matchId,
+    onEnded: handleSessionEnded,
+    onConnectionError: setError,
+  });
+  const sessionEnded = matchEnded || new Date(expiresAt).getTime() <= now;
   const sessionNote = useMemo(() => timeRemaining(expiresAt, now), [expiresAt, now]);
 
   function addMessage(message: ChatMessage) {
@@ -75,7 +90,7 @@ export function ChatRoom({ matchId, currentUserId, matchTier, expiresAt, otherLa
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const content = draft.trim();
-    if (!content || sending || sessionEnded) return;
+    if (!content || sending || sessionEnded || sessionClosed.current) return;
 
     setSending(true);
     setError(null);
@@ -96,12 +111,14 @@ export function ChatRoom({ matchId, currentUserId, matchTier, expiresAt, otherLa
     setDraft("");
     setSending(false);
 
+    if (sessionClosed.current) return;
+
     if (matchTier === 3) {
       const delay = 1500 + Math.floor(Math.random() * 1501);
       const timer = window.setTimeout(() => {
         void (async () => {
           const { error: replyError } = await supabase.rpc("send_seed_reply", { p_match_id: matchId });
-          if (replyError) setError("The simulated peer couldn’t respond. You can keep writing if it helps.");
+          if (replyError && !sessionClosed.current) setError("The simulated peer couldn’t respond. You can keep writing if it helps.");
         })();
       }, delay);
       replyTimers.current.push(timer);
@@ -109,7 +126,7 @@ export function ChatRoom({ matchId, currentUserId, matchTier, expiresAt, otherLa
   }
 
   async function endChat() {
-    if (ending || sessionEnded) return;
+    if (ending || sessionEnded || sessionClosed.current) return;
     setEnding(true);
     setError(null);
     const { error: endError } = await createClient()
@@ -121,11 +138,11 @@ export function ChatRoom({ matchId, currentUserId, matchTier, expiresAt, otherLa
       return;
     }
 
-    router.replace(`/done?matchId=${encodeURIComponent(matchId)}`);
+    closeSession();
   }
 
   async function reportChat() {
-    if (ending || sessionEnded) return;
+    if (ending || sessionEnded || sessionClosed.current) return;
     setEnding(true);
     setError(null);
     const { error: reportError } = await createClient()
@@ -137,7 +154,7 @@ export function ChatRoom({ matchId, currentUserId, matchTier, expiresAt, otherLa
       return;
     }
 
-    router.replace(`/done?matchId=${encodeURIComponent(matchId)}`);
+    closeSession();
   }
 
   return (

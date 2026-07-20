@@ -10,6 +10,8 @@ type MatchContext = {
   other_label: string;
 };
 
+type MatchSessionState = "active" | "ended" | "expired" | null;
+
 function ChatUnavailable() {
   return (
     <main className="mx-auto flex min-h-screen max-w-xl items-center px-6 py-12">
@@ -33,7 +35,18 @@ export default async function ChatPage({ params }: { params: { matchId: string }
     .maybeSingle<MatchContext>();
 
   if (contextError) return <ChatUnavailable />;
-  if (!context) redirect("/checkin");
+  if (!context) {
+    const { data: state, error: stateError } = await supabase.rpc("get_match_session_state", {
+      p_match_id: params.matchId,
+    });
+
+    if (stateError) return <ChatUnavailable />;
+    if ((state as MatchSessionState) === "ended") {
+      redirect(`/done?matchId=${encodeURIComponent(params.matchId)}`);
+    }
+
+    redirect("/checkin");
+  }
 
   const { data: messages, error: messagesError } = await supabase
     .from("messages")
